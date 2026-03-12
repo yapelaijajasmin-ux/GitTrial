@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>PUP Lopez Scheduling System</title>
+    <style>
+        :root { 
+            --maroon: #800000; 
+            --gold: #FFD700; 
+            --white: #ffffff;
+            --gray: #f4f4f4; 
+            --dark: #1e1e1e;
+        }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; display: flex; background: var(--gray); color: #333; }
+        
+        /* Sidebar Navigation */
+        .sidebar { width: 260px; background: var(--maroon); color: white; height: 100vh; padding: 25px; position: fixed; }
+        .sidebar h2 { border-bottom: 2px solid var(--gold); padding-bottom: 10px; margin-bottom: 30px; font-size: 22px; }
+        .sidebar a { color: white; text-decoration: none; display: block; padding: 12px 15px; margin: 8px 0; border-radius: 6px; transition: 0.3s; }
+        .sidebar a:hover { background: rgba(255, 255, 255, 0.15); padding-left: 20px; }
+        .sidebar a.active { background: var(--gold); color: var(--maroon); font-weight: bold; }
+
+        /* Main Content Area */
+        .main { flex: 1; margin-left: 310px; padding: 40px; }
+        h1 { color: var(--maroon); margin-bottom: 30px; }
+
+        /* Stats Cards */
+        .card-container { display: flex; gap: 20px; margin-bottom: 30px; }
+        .card { background: var(--white); padding: 20px; border-radius: 10px; flex: 1; 
+                box-shadow: 0 4px 6px rgba(0,0,0,0.05); border-top: 5px solid var(--maroon);
+                text-decoration: none; color: inherit; transition: 0.3s; text-align: center;}
+        .card:hover { transform: translateY(-5px); box-shadow: 0 8px 15px rgba(0,0,0,0.1); }
+        .card h3 { margin: 0; color: #666; font-size: 16px; text-transform: uppercase; }
+        .card p { font-size: 32px; font-weight: bold; margin: 10px 0 0; color: var(--maroon); }
+
+        /* Control Panel */
+        .control-panel { background: white; padding: 25px; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); margin-bottom: 30px; }
+        .button-group { display: flex; gap: 15px; margin-bottom: 20px; }
+        button { border: none; padding: 14px 28px; border-radius: 6px; cursor: pointer; font-size: 15px; font-weight: bold; transition: 0.3s; display: flex; align-items: center; gap: 10px; }
+        #genBtn { background: var(--maroon); color: white; }
+        #genBtn:hover { background: #a00000; }
+        #saveBtn { background: #28a745; color: white; }
+        #saveBtn:hover { background: #218838; }
+
+        /* Log Terminal */
+        #log-area { background: var(--dark); color: #00ff00; padding: 20px; height: 180px; overflow-y: auto; 
+                    font-family: 'Consolas', monospace; border-radius: 8px; border: 2px solid #333; font-size: 13px; line-height: 1.6; }
+
+        /* Results Table Area */
+        #results-area { background: white; padding: 30px; border-radius: 10px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); display: none; }
+        .filter-bar { background: var(--gray); padding: 20px; border-radius: 8px; margin-bottom: 25px; display: flex; gap: 25px; align-items: center; border-left: 5px solid var(--maroon); }
+        .filter-group { display: flex; flex-direction: column; gap: 5px; }
+        .filter-group label { font-size: 12px; font-weight: bold; color: #666; text-transform: uppercase; }
+        select { padding: 10px; border-radius: 5px; border: 1px solid #ccc; width: 180px; font-size: 14px; }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th { background: var(--maroon); color: white; padding: 15px; text-align: left; font-size: 14px; }
+        td { padding: 15px; border-bottom: 1px solid #eee; font-size: 14px; }
+        tr:hover { background: #fcfcfc; }
+        .badge { background: #eee; padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar">
+        <h2>PUP LOPEZ</h2>
+        <a href="/" class="active">🏠 Dashboard</a>
+        <a href="/instructors">👨‍🏫 Instructors</a>
+        <a href="/subjects">📚 Subjects</a>
+        <a href="/rooms">🏫 Rooms</a>
+    </div>
+
+    <div class="main">
+        <h1>Academic Scheduling System</h1>
+        
+        <!-- Summary Stats -->
+        <div class="card-container">
+            <a href="/instructors" class="card"><h3>Instructors</h3><p>{{ stats.instructors }}</p></a>
+            <a href="/subjects" class="card"><h3>Subjects</h3><p>{{ stats.subjects }}</p></a>
+            <a href="/rooms" class="card"><h3>Rooms</h3><p>{{ stats.rooms }}</p></a>
+            <div class="card"><h3>Sections</h3><p>{{ stats.sections }}</p></div>
+        </div>
+
+        <!-- Action Panel -->
+        <div class="control-panel">
+            <div class="button-group">
+                <button id="genBtn" onclick="startGenerating()">🚀 Draft New Schedule with AI</button>
+                <button id="saveBtn" onclick="saveToDatabase()" style="display:none;">💾 Save & Finalize Schedule</button>
+            </div>
+            <div id="log-area">
+                [System Ready] Click "Draft New Schedule" to begin the AI generation process...
+            </div>
+        </div>
+
+        <!-- Hidden Results Area -->
+        <div id="results-area">
+            <h2 style="margin-top:0; color: var(--maroon);">Generated Draft Preview</h2>
+            
+            <div class="filter-bar">
+                <div class="filter-group">
+                    <label>Filter Program</label>
+                    <select id="courseFilter" onchange="filterSchedule()">
+                        <option value="ALL">All Programs</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label>Filter Year Level</label>
+                    <select id="yearFilter" onchange="filterSchedule()">
+                        <option value="ALL">All Years</option>
+                        <option value="1">1st Year</option>
+                        <option value="2">2nd Year</option>
+                        <option value="3">3rd Year</option>
+                        <option value="4">4th Year</option>
+                        <option value="5">5th Year</option>
+                    </select>
+                </div>
+                <button onclick="resetFilters()" style="background: #999; padding: 10px 20px; font-size: 12px; margin-top: 18px;">Reset</button>
+            </div>
+
+            <table id="scheduleTable">
+                <thead>
+                    <tr>
+                        <th>Subject</th>
+                        <th>Program & Year</th>
+                        <th>Faculty</th>
+                        <th>Room & Building</th>
+                        <th>Day</th>
+                        <th>Time</th>
+                    </tr>
+                </thead>
+                <tbody id="scheduleBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        let fullScheduleData = [];
+
+        function startGenerating() {
+            const logArea = document.getElementById('log-area');
+            const resultsArea = document.getElementById('results-area');
+            const saveBtn = document.getElementById('saveBtn');
+            const genBtn = document.getElementById('genBtn');
+
+            // UI State Change
+            genBtn.innerText = "🔄 Generating... Please Wait";
+            genBtn.disabled = true;
+            genBtn.style.opacity = "0.6";
+            saveBtn.style.display = "none";
+            resultsArea.style.display = "none";
+            
+            logArea.innerHTML = "Initializing Connection to AI Pipeline...";
+            
+            const source = new EventSource("/generate-stream");
+
+            source.onmessage = function(event) {
+                if (event.data.includes("RESULT:")) {
+                    const rawData = event.data.replace("RESULT: ", "");
+                    fullScheduleData = JSON.parse(rawData);
+                    
+                    // Auto-populate the Course Filter based on what was generated
+                    populateCourseFilter();
+                    
+                    displaySchedule(fullScheduleData);
+                    
+                    resultsArea.style.display = "block";
+                    saveBtn.style.display = "flex"; 
+                    genBtn.innerText = "🔄 Re-schedule (Draft Again)";
+                    genBtn.disabled = false;
+                    genBtn.style.opacity = "1";
+                    
+                    logArea.innerHTML += `<br><span style="color:yellow">Draft Created Successfully. Review the table below.</span>`;
+                    source.close();
+                } else {
+                    logArea.innerHTML += `<br>> ${event.data}`;
+                }
+                logArea.scrollTop = logArea.scrollHeight;
+            };
+
+            source.onerror = function() {
+                logArea.innerHTML += `<br><span style="color:red">Error: Connection lost or generation failed.</span>`;
+                genBtn.innerText = "🚀 Draft New Schedule with AI";
+                genBtn.disabled = false;
+                genBtn.style.opacity = "1";
+                source.close();
+            };
+        }
+
+        function populateCourseFilter() {
+            const courseSelect = document.getElementById('courseFilter');
+            const uniqueCourses = [...new Set(fullScheduleData.map(item => item.Course))];
+            courseSelect.innerHTML = '<option value="ALL">All Programs</option>';
+            uniqueCourses.forEach(c => {
+                courseSelect.innerHTML += `<option value="${c}">${c}</option>`;
+            });
+        }
+
+        function displaySchedule(data) {
+            const body = document.getElementById('scheduleBody');
+            body.innerHTML = "";
+            
+            if (data.length === 0) {
+                body.innerHTML = `<tr><td colspan="6" style="text-align:center; padding: 30px; color: #999;">No classes found for the selected filters.</td></tr>`;
+                return;
+            }
+
+            data.forEach(item => {
+                const row = `<tr>
+                    <td><strong>${item.SubjectCode}</strong><br><small style="color:#666">${item.SubjectName}</small></td>
+                    <td><span class="badge">${item.Course} - Year ${item.Year}</span></td>
+                    <td>${item.Instructor}</td>
+                    <td>${item.Room}<br><small style="color:#888">${item.Building}</small></td>
+                    <td><strong>${item.Day}</strong></td>
+                    <td style="color: var(--maroon); font-weight: bold;">${item.Time}</td>
+                </tr>`;
+                body.innerHTML += row;
+            });
+        }
+
+        function filterSchedule() {
+            const courseVal = document.getElementById('courseFilter').value;
+            const yearVal = document.getElementById('yearFilter').value;
+
+            const filteredData = fullScheduleData.filter(item => {
+                const matchCourse = (courseVal === "ALL" || item.Course === courseVal);
+                const matchYear = (yearVal === "ALL" || item.Year.toString() === yearVal);
+                return matchCourse && matchYear;
+            });
+
+            displaySchedule(filteredData);
+        }
+
+        function resetFilters() {
+            document.getElementById('courseFilter').value = "ALL";
+            document.getElementById('yearFilter').value = "ALL";
+            displaySchedule(fullScheduleData);
+        }
+
+        async function saveToDatabase() {
+            if (!confirm("Confirm: Save this specific version to the official academic records?")) return;
+
+            const response = await fetch('/save-schedule', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(fullScheduleData)
+            });
+
+            const result = await response.json();
+            if (result.status === "success") {
+                alert("✅ Success! Official schedule has been updated.");
+                window.location.reload(); 
+            } else {
+                alert("❌ Error: " + result.message);
+            }
+        }
+    </script>
+</body>
+</html>

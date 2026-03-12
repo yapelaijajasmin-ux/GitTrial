@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>PUP Lopez - {{ title }}</title>
+    <style>
+        :root { --maroon: #800000; --gold: #FFD700; --gray: #f4f4f4; }
+        body { font-family: 'Segoe UI', sans-serif; margin: 0; background: var(--gray); }
+        .nav { background: var(--maroon); color: white; padding: 15px 40px; display: flex; justify-content: space-between; align-items: center; }
+        .nav a { color: white; text-decoration: none; font-weight: bold; }
+        .container { padding: 40px; }
+        table { width: 100%; border-collapse: collapse; background: white; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        th { background: var(--maroon); color: white; padding: 12px; text-align: left; }
+        td { padding: 12px; border-bottom: 1px solid #ddd; }
+        tr:hover { background: #f9f9f9; }
+        .back-btn { display: inline-block; margin-bottom: 20px; color: var(--maroon); text-decoration: none; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div class="nav">
+        <span>PUP LOPEZ - Scheduling System</span>
+        <a href="/">Back to Dashboard</a>
+    </div>
+    <div class="container">
+        <a href="/" class="back-btn">← Back to Dashboard</a>
+        <h1>{{ title }} List</h1>
+        <table>
+            <thead>
+                <tr>
+                    {% if items %}
+                        {% for key in items[0].keys() %}
+                            <th>{{ key | replace('_', ' ') | title }}</th>
+                        {% endfor %}
+                    {% endif %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in items %}
+                <tr>
+                    {% for value in item.values() %}
+                        <td>{{ value }}</td>
+                    {% endfor %}
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</body>
+</html>
